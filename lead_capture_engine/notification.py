@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from .config import get_resend_key
+from .config import CleApiManquante, get_resend_key
 from .models import Brief, ConfigTenant, NiveauLead, Visiteur
 from .persistence import marquer_echec, marquer_envoye
 
@@ -36,7 +36,7 @@ def envoyer_brief_cabinet(
     Lève CleApiManquante si RESEND_API_KEY absent (config erreur — visible tôt).
     """
     sujet = _construire_sujet(niveau, visiteur, config)
-    html = _rendre_html_brief(brief, niveau, visiteur)
+    html = rendre_html_brief(brief, niveau, visiteur)
     return envoyer_html_au_cabinet(sujet, html, config, http=http)
 
 
@@ -92,8 +92,17 @@ def notifier_avec_persistence(
     *,
     http: Any = None,
 ) -> None:
-    """Wrapper qui appelle l'envoi puis met à jour le statut SQLite (sans lever)."""
-    ok, erreur = envoyer_brief_cabinet(brief, niveau, visiteur, config, http=http)
+    """Wrapper qui appelle l'envoi puis met à jour le statut SQLite.
+
+    Ne lève JAMAIS — contrat avec app.py (le visiteur ne doit voir aucune erreur d'envoi).
+    Une clé Resend manquante est traitée comme un échec d'envoi normal (mode dégradé) :
+    le lead est persisté en ECHEC avec l'erreur de config, et `replay_failed` pourra le
+    rejouer une fois la clé en place.
+    """
+    try:
+        ok, erreur = envoyer_brief_cabinet(brief, niveau, visiteur, config, http=http)
+    except CleApiManquante as exc:
+        ok, erreur = False, f"Config envoi : {exc}"
     if ok:
         marquer_envoye(db_path, lead_id)
     else:
@@ -109,7 +118,7 @@ def _construire_sujet(niveau: NiveauLead, visiteur: Visiteur, config: ConfigTena
     return f"[Lead {niveau.libelle}] {visiteur.email} — {config.branding.nom_cabinet}"
 
 
-def _rendre_html_brief(brief: Brief, niveau: NiveauLead, visiteur: Visiteur) -> str:
+def rendre_html_brief(brief: Brief, niveau: NiveauLead, visiteur: Visiteur) -> str:
     angles_html = "".join(
         f"<li><strong>{a.titre}</strong> : {a.pourquoi}</li>"
         for a in brief.angles_entree

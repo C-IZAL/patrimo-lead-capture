@@ -60,6 +60,7 @@ from .notification import (
     envoyer_brief_cabinet,
     envoyer_html_au_cabinet,
     notifier_avec_persistence,
+    rendre_html_brief,
 )
 from .persistence import (
     enregistrer_lead,
@@ -119,6 +120,7 @@ __all__ = [
     "marquer_echec",
     "marquer_envoye",
     "notifier_avec_persistence",
+    "rendre_html_brief",
     "valider_reponses",
     "valider_vocabulaire_prudentiel",
 ]

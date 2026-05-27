@@ -233,6 +233,29 @@ def test_notifier_avec_persistence_echec_marque_echec(config_cabinet_cgp, tmp_pa
         assert row[1] == 1  # 1 incrément (peu importe le nb d'essais HTTP internes)
 
 
+def test_notifier_avec_persistence_cle_resend_manquante_marque_echec(
+    config_cabinet_cgp, tmp_path, monkeypatch
+):
+    """RESEND_API_KEY absente : pas d'exception au visiteur, lead persisté en ECHEC."""
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    db = tmp_path / "leads.db"
+    init_db(db)
+    lead_id = enregistrer_lead(
+        db, cree_le="t1", email_visiteur="alice@example.com",
+        niveau=NIVEAU_CHAUD, reponses=[Reponse("q1", "55_64")],
+    )
+    notifier_avec_persistence(
+        db, lead_id, _brief(), NIVEAU_CHAUD, _visiteur(), config_cabinet_cgp,
+    )
+    with sqlite3.connect(db) as conn:
+        row = conn.execute(
+            "SELECT statut_envoi, erreur_envoi FROM leads WHERE id = ?",
+            (lead_id,),
+        ).fetchone()
+        assert row[0] == "ECHEC"
+        assert "RESEND_API_KEY" in row[1]
+
+
 def test_notifier_avec_persistence_ne_leve_pas_au_visiteur(config_cabinet_cgp, tmp_path):
     """Garantit que même en cas d'échec, le caller (app.py) ne voit aucune exception."""
     db = tmp_path / "leads.db"

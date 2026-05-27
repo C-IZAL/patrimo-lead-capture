@@ -36,8 +36,8 @@ tests/                      # pytest, 100 % offline
   conftest.py               # fixtures chemin_cabinet_cgp + config_cabinet_cgp
   fixtures/
     smoke_profils.yaml      # 5 profils canoniques (ajustement #3) — rejoués à chaque pytest
-app.py                      # (à venir commit 4) Streamlit
-.streamlit/config.toml      # (à venir commit 4) palette PATRIMO V3
+app.py                      # UI Streamlit (parcours visiteur, niveau invisible UX-1)
+.streamlit/config.toml      # palette PATRIMO V3
 conftest.py                 # ancrage rootdir pytest
 ```
 
@@ -60,7 +60,7 @@ conftest.py                 # ancrage rootdir pytest
 1. **Commit 1 (fait)** : moteur déterministe + tenant pilote + tests (76 tests verts, offline).
 2. **Commit 2 (fait)** : couche LLM — `config.py` (Anthropic + Resend), `prompts.py` (4 garde-fous AMF gravés en system prompts), `generator.py` (cascade JSON 3 niveaux + 2 retries + disclaimer gravé en champ + helper anti-hallucination). 125 tests verts.
 3. **Commit 3 (fait)** : persistance SQLite (`persistence.py`), notification Resend via httpx (`notification.py` — `envoyer_brief_cabinet` retourne `(bool, erreur)` sans lever au visiteur, mode dégradé robuste), CLI `replay_failed` + `smoke_test` (3 modes : offline / --with-llm / --with-email), fixture `tests/fixtures/smoke_profils.yaml` 5 profils rejoués à chaque pytest. 170 tests verts.
-4. **Commit 4** : UI Streamlit + landing brandée — niveau INVISIBLE côté visiteur, mail sync dans spinner. Validation visuelle locale avant commit.
+4. **Commit 4 (fait)** : UI Streamlit (`app.py` + `.streamlit/config.toml` palette V3). Parcours brandé, 10 questions rendues selon type (radio/multiselect/text_area max 500), RGPD consent + 12 mois, spinner pipeline sync (scoring → rapport → brief → persistence → mail), affichage rapport SANS aucun niveau (UX-1), CTA Calendly avec fallback mailto. Mode dégradé : si brief LLM ou Resend échouent, le rapport est affiché normalement et le lead reste en SQLite pour replay.
 5. **Commit 5** : YAML pilote enrichi (templates rédigés) + déploiement Streamlit Cloud + README acheteur.
 
 ## Variables d'environnement
@@ -69,6 +69,8 @@ conftest.py                 # ancrage rootdir pytest
 - `ANTHROPIC_MODEL` (optionnelle, défaut `claude-sonnet-4-6`).
 - `RESEND_API_KEY` (requise commit 3+).
 - `CABINET_EMAIL_DEST` (optionnelle, override `branding.email_cabinet_dest` du YAML).
+- `TENANT_CONFIG` (optionnelle, défaut `tenants/cabinet-cgp.yaml`) — utilisé par `app.py` et les CLI.
+- `LEADS_DB` (optionnelle, défaut `data/leads.db`) — utilisé par `app.py`.
 
 ## Commandes
 
@@ -111,8 +113,9 @@ from lead_capture_engine import (
     # persistance (commit 3)
     init_db, enregistrer_lead, marquer_envoye, marquer_echec, lister_echecs,
     LeadEchec, StatutEnvoi,
-    # notification (commit 3)
+    # notification (commits 3 + 4)
     envoyer_brief_cabinet, envoyer_html_au_cabinet, notifier_avec_persistence,
+    rendre_html_brief,  # exposé en commit 4 pour app.py (stockage HTML en DB)
 )
 # Helpers internes (commit 2) :
 from lead_capture_engine.generator import (

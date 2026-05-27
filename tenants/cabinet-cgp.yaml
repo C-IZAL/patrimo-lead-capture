@@ -4,7 +4,7 @@ meta:
 
 branding:
   nom_cabinet: "Cabinet CGP"
-  baseline: "Mini-bilan patrimonial — gratuit, sans engagement"
+  baseline: "Mini-bilan patrimonial en 2 minutes"
   accroche: "Posons les bonnes questions pour clarifier votre situation patrimoniale."
   email_cabinet_dest: "dest@cabinet-cgp.fr"
   # calendly_url : enrichi au commit 5 (fallback mailto sinon)
