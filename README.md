@@ -19,13 +19,13 @@ PATRIMO Lead Capture transforme votre signature mail, vos publications LinkedIn 
 
 Une landing brandée à vos couleurs (nom de cabinet, baseline, accroche), un parcours de 10 questions claires sur leur situation patrimoniale, puis un mini-bilan personnalisé : diagnostic en 2-3 phrases, **3 axes d'attention** ciblés, invitation à prendre rendez-vous avec votre cabinet.
 
-[*screenshot rapport visiteur — à ajouter après déploiement*]
+![Mini-bilan visiteur — diagnostic + 3 axes d'attention + CTA Cabinet CGP](docs/rapport-visiteur.png)
 
 ### Pour vous
 
 Un email arrive dans votre boîte à chaque lead capté. Pas un simple notification : un **brief commercial structuré** avec le niveau de chaleur du lead, un résumé factuel de sa situation, **2 angles d'entrée recommandés** pour ouvrir la discussion, et les points d'attention à clarifier. Vous arrivez au premier rendez-vous en sachant exactement de quoi parler.
 
-[*screenshot brief cabinet — à ajouter après déploiement*]
+![Brief cabinet — niveau du lead, résumé, 2 angles d'entrée, points d'attention](docs/brief-cabinet.png)
 
 ## En 3 étapes
 
