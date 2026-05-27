@@ -40,6 +40,7 @@ from .models import (
     BrandingTenant,
     Brief,
     ConfigTenant,
+    LeadEchec,
     Meta,
     NiveauLead,
     Option,
@@ -54,6 +55,18 @@ from .models import (
     TypeQuestion,
     Verification,
     Visiteur,
+)
+from .notification import (
+    envoyer_brief_cabinet,
+    envoyer_html_au_cabinet,
+    notifier_avec_persistence,
+)
+from .persistence import (
+    enregistrer_lead,
+    init_db,
+    lister_echecs,
+    marquer_echec,
+    marquer_envoye,
 )
 
 __all__ = [
@@ -70,6 +83,7 @@ __all__ = [
     "CleApiManquante",
     "ConfigTenant",
     "ConfigTenantInvalide",
+    "LeadEchec",
     "Meta",
     "NiveauLead",
     "Option",
@@ -89,6 +103,9 @@ __all__ = [
     "charger_config",
     "construire_prompt_brief_cabinet",
     "construire_prompt_rapport_visiteur",
+    "enregistrer_lead",
+    "envoyer_brief_cabinet",
+    "envoyer_html_au_cabinet",
     "evaluer",
     "generer_brief_cabinet",
     "generer_rapport_visiteur",
@@ -96,7 +113,12 @@ __all__ = [
     "get_anthropic_model",
     "get_question",
     "get_resend_key",
+    "init_db",
+    "lister_echecs",
     "lister_questions",
+    "marquer_echec",
+    "marquer_envoye",
+    "notifier_avec_persistence",
     "valider_reponses",
     "valider_vocabulaire_prudentiel",
 ]

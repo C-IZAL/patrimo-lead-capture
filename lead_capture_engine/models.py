@@ -160,3 +160,15 @@ class Brief:
     angles_entree: tuple[AngleEntree, ...]
     points_attention: tuple[str, ...]
     disclaimer: str  # gravé = DISCLAIMER_AMF
+
+
+@dataclass(frozen=True)
+class LeadEchec:
+    """Lead dont l'envoi a échoué — projection minimale utilisée par replay_failed."""
+
+    id: int
+    cree_le: str
+    email_visiteur: str
+    niveau: NiveauLead
+    brief_texte: str
+    tentatives_envoi: int

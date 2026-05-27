@@ -1,0 +1,92 @@
+# 5 profils canoniques rejoués automatiquement à chaque pytest et exécutables via
+# `python -m lead_capture_engine.smoke_test` (mode offline = scoring seul).
+#
+# Couvre la matrice scoring + le cas dégradé "info manquante Q5 plafond Tiède"
+# (ajustement #1) + la limite technique Q8 (500 chars). Réutilisable C4+.
+
+profils:
+  - nom: "Chaud — cession entreprise imminente"
+    visiteur:
+      email: "smoke1@test.local"
+      consentement_rgpd_donne_le: "2026-05-27T10:00:00"
+    reponses:
+      q1: "55_64"
+      q2: "couple_avec_enfants"
+      q3: ["cession_entreprise"]
+      q4: "deja_arrive"
+      q5: "plus_3m"
+      q6: ["entreprise_detenue", "liquidites_importantes"]
+      q7: "transmettre"
+      q8: "Je viens de céder mon entreprise, je ne sais pas quoi faire des liquidités."
+      q9: "non_jamais"
+      q10: "prochaines_semaines"
+    niveau_attendu: chaud
+
+  - nom: "Tiède — 2 critères OK, patrimoine moyen"
+    visiteur:
+      email: "smoke2@test.local"
+      consentement_rgpd_donne_le: "2026-05-27T10:00:00"
+    reponses:
+      q1: "45_54"
+      q2: "couple_avec_enfants"
+      q3: ["retraite_proche"]
+      q4: "deja_arrive"
+      q5: "250k_500k"          # patrimoine sous le seuil → critère 1 = FAUX
+      q6: ["assurance_vie", "immo_locatif"]
+      q7: "preparer_retraite"
+      q8: ""
+      q9: "oui_recemment"
+      q10: "3_mois"            # critère 3 = VRAI ; critère 2 (Q3+Q4) = VRAI → 2 vrais
+    niveau_attendu: tiede
+
+  - nom: "Froid — réflexion générale sans urgence"
+    visiteur:
+      email: "smoke3@test.local"
+      consentement_rgpd_donne_le: "2026-05-27T10:00:00"
+    reponses:
+      q1: "35_44"
+      q2: "celibataire"
+      q3: ["reflexion_generale"]   # pas un déclencheur réel → c2 = FAUX
+      q4: "lointain"
+      q5: "moins_250k"             # c1 = FAUX
+      q6: ["assurance_vie"]
+      q7: "generer_revenus"
+      q8: "Je commence à me questionner sur mon avenir financier."
+      q9: "non_jamais"
+      q10: "pas_de_presse"         # c3 = FAUX
+    niveau_attendu: froid
+
+  - nom: "Tiède dégradé — Q5 info manquante + 2 autres VRAIS (ajustement #1)"
+    visiteur:
+      email: "smoke4@test.local"
+      consentement_rgpd_donne_le: "2026-05-27T10:00:00"
+    reponses:
+      q1: "55_64"
+      q2: "couple_avec_enfants"
+      q3: ["cession_entreprise"]
+      q4: "deja_arrive"            # c2 VRAI
+      q5: "prefere_pas_repondre"   # c1 INFO_MANQUANTE → plafond Tiède même avec c2+c3 OK
+      q6: ["liquidites_importantes"]
+      q7: "transmettre"
+      q8: ""
+      q9: "non_jamais"
+      q10: "prochaines_semaines"   # c3 VRAI
+    niveau_attendu: tiede
+
+  - nom: "Limite Q8 — texte libre à 500 caractères pile"
+    visiteur:
+      email: "smoke5@test.local"
+      consentement_rgpd_donne_le: "2026-05-27T10:00:00"
+    reponses:
+      q1: "45_54"
+      q2: "divorce"
+      q3: ["divorce"]
+      q4: "moins_6_mois"
+      q5: "500k_1m"
+      q6: ["immo_locatif", "assurance_vie"]
+      q7: "proteger_proches"
+      # Borne supérieure technique Q8 : expandée à 500 'x' par smoke_test.charger_profils.
+      q8: "__REPEAT__:x:500"
+      q9: "non_jamais"
+      q10: "6_mois"            # c3 FAUX → 2 vrais (c1+c2) → Tiède
+    niveau_attendu: tiede

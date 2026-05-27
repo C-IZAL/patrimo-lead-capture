@@ -20,9 +20,11 @@ lead_capture_engine/        # moteur générique (frozen dataclasses, fonctions 
   config.py                 # env vars (Anthropic + Resend)
   prompts.py                # construire_prompt_rapport_visiteur + brief_cabinet (4 garde-fous AMF en system)
   generator.py              # generer_rapport_visiteur + brief_cabinet + verifier_aucune_donnee_inventee
+  persistence.py            # SQLite : init_db, enregistrer_lead, marquer_envoye/echec, lister_echecs
+  notification.py           # Resend via httpx : envoyer_brief_cabinet + notifier_avec_persistence
+  replay_failed.py          # CLI : python -m lead_capture_engine.replay_failed
+  smoke_test.py             # CLI : python -m lead_capture_engine.smoke_test [--with-llm] [--with-email]
   __init__.py               # façade pure
-  # à venir :
-  # persistence.py          (commit 3 — SQLite)
   # notification.py         (commit 3 — Resend)
   # replay_failed.py        (commit 3 — CLI replay)
   # smoke_test.py           (commit 3 — CLI ajustement #3)
@@ -30,9 +32,10 @@ tenants/
   cabinet-cgp.yaml          # 10 questions exactes (journal C3), branding + scoring + templates
 data/
   .gitkeep                  # leads.db généré au runtime (git-ignored)
-tests/                      # pytest, 100 % offline en commit 1
+tests/                      # pytest, 100 % offline
   conftest.py               # fixtures chemin_cabinet_cgp + config_cabinet_cgp
-  fixtures/                 # (à venir commit 3) smoke_profils.yaml
+  fixtures/
+    smoke_profils.yaml      # 5 profils canoniques (ajustement #3) — rejoués à chaque pytest
 app.py                      # (à venir commit 4) Streamlit
 .streamlit/config.toml      # (à venir commit 4) palette PATRIMO V3
 conftest.py                 # ancrage rootdir pytest
@@ -56,7 +59,7 @@ conftest.py                 # ancrage rootdir pytest
 
 1. **Commit 1 (fait)** : moteur déterministe + tenant pilote + tests (76 tests verts, offline).
 2. **Commit 2 (fait)** : couche LLM — `config.py` (Anthropic + Resend), `prompts.py` (4 garde-fous AMF gravés en system prompts), `generator.py` (cascade JSON 3 niveaux + 2 retries + disclaimer gravé en champ + helper anti-hallucination). 125 tests verts.
-3. **Commit 3** : persistance SQLite, notification Resend, CLI `replay_failed` + `smoke_test` reproductible (fixture 5 profils).
+3. **Commit 3 (fait)** : persistance SQLite (`persistence.py`), notification Resend via httpx (`notification.py` — `envoyer_brief_cabinet` retourne `(bool, erreur)` sans lever au visiteur, mode dégradé robuste), CLI `replay_failed` + `smoke_test` (3 modes : offline / --with-llm / --with-email), fixture `tests/fixtures/smoke_profils.yaml` 5 profils rejoués à chaque pytest. 170 tests verts.
 4. **Commit 4** : UI Streamlit + landing brandée — niveau INVISIBLE côté visiteur, mail sync dans spinner. Validation visuelle locale avant commit.
 5. **Commit 5** : YAML pilote enrichi (templates rédigés) + déploiement Streamlit Cloud + README acheteur.
 
@@ -106,7 +109,10 @@ from lead_capture_engine import (
     Rapport, Brief, AxeAttention, AngleEntree,
     RapportInvalide, BriefInvalide,
     # persistance (commit 3)
-    StatutEnvoi,
+    init_db, enregistrer_lead, marquer_envoye, marquer_echec, lister_echecs,
+    LeadEchec, StatutEnvoi,
+    # notification (commit 3)
+    envoyer_brief_cabinet, envoyer_html_au_cabinet, notifier_avec_persistence,
 )
 # Helpers internes (commit 2) :
 from lead_capture_engine.generator import (
