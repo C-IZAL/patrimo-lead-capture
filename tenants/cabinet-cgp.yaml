@@ -1,0 +1,147 @@
+meta:
+  slug: cabinet-cgp
+  public_cible: "particuliers 40-65 ans avec déclencheur patrimonial"
+
+branding:
+  nom_cabinet: "Cabinet CGP"
+  baseline: "Mini-bilan patrimonial — gratuit, sans engagement"
+  accroche: "Posons les bonnes questions pour clarifier votre situation patrimoniale."
+  email_cabinet_dest: "dest@cabinet-cgp.fr"
+  # calendly_url : enrichi au commit 5 (fallback mailto sinon)
+
+questions:
+  - code: q1
+    enonce: "Quelle est votre tranche d'âge ?"
+    type: choix_unique
+    obligatoire: true
+    options:
+      - { code: "moins_35", libelle: "Moins de 35 ans" }
+      - { code: "35_44", libelle: "35-44 ans" }
+      - { code: "45_54", libelle: "45-54 ans" }
+      - { code: "55_64", libelle: "55-64 ans" }
+      - { code: "65_plus", libelle: "65 ans et plus" }
+
+  - code: q2
+    enonce: "Quelle est votre situation familiale ?"
+    type: choix_unique
+    obligatoire: true
+    options:
+      - { code: "celibataire", libelle: "Célibataire" }
+      - { code: "couple_sans_enfants", libelle: "En couple sans enfants" }
+      - { code: "couple_avec_enfants", libelle: "En couple avec enfants" }
+      - { code: "divorce", libelle: "Divorcé(e)" }
+      - { code: "veuf_veuve", libelle: "Veuf / Veuve" }
+
+  - code: q3
+    enonce: "Avez-vous identifié un événement déclencheur qui motive votre démarche aujourd'hui ?"
+    type: choix_multiple
+    obligatoire: true
+    options:
+      - { code: "cession_entreprise", libelle: "Cession d'entreprise" }
+      - { code: "succession", libelle: "Succession à organiser ou reçue" }
+      - { code: "retraite_proche", libelle: "Retraite proche" }
+      - { code: "divorce", libelle: "Divorce" }
+      - { code: "vente_immo", libelle: "Vente immobilière" }
+      - { code: "reflexion_generale", libelle: "Réflexion générale, pas d'événement précis" }
+      - { code: "aucun_evenement", libelle: "Aucun événement particulier" }
+
+  - code: q4
+    enonce: "À quel horizon se situe cet événement ?"
+    type: choix_unique
+    obligatoire: true
+    options:
+      - { code: "deja_arrive", libelle: "C'est déjà arrivé" }
+      - { code: "moins_6_mois", libelle: "Dans les 6 mois" }
+      - { code: "1_2_ans", libelle: "Dans 1 à 2 ans" }
+      - { code: "lointain", libelle: "Horizon plus lointain" }
+
+  - code: q5
+    enonce: "Quel est l'ordre de grandeur de votre patrimoine global (hors résidence principale) ?"
+    type: choix_unique
+    obligatoire: true
+    options:
+      - { code: "moins_250k", libelle: "Moins de 250 000 €" }
+      - { code: "250k_500k", libelle: "250 000 € à 500 000 €" }
+      - { code: "500k_1m", libelle: "500 000 € à 1 million €" }
+      - { code: "1m_3m", libelle: "1 à 3 millions €" }
+      - { code: "plus_3m", libelle: "Plus de 3 millions €" }
+      - { code: "prefere_pas_repondre", libelle: "Je préfère ne pas répondre" }
+
+  - code: q6
+    enonce: "Qu'est-ce qui compose principalement votre patrimoine aujourd'hui ?"
+    type: choix_multiple
+    obligatoire: true
+    options:
+      - { code: "immo_locatif", libelle: "Immobilier locatif" }
+      - { code: "assurance_vie", libelle: "Assurance-vie" }
+      - { code: "pea_ou_cto", libelle: "PEA ou compte-titres" }
+      - { code: "entreprise_detenue", libelle: "Entreprise que je détiens" }
+      - { code: "liquidites_importantes", libelle: "Liquidités importantes" }
+      - { code: "autre", libelle: "Autre" }
+
+  - code: q7
+    enonce: "Quel est votre objectif prioritaire à 5 ans ?"
+    type: choix_unique
+    obligatoire: true
+    options:
+      - { code: "transmettre", libelle: "Transmettre à mes proches" }
+      - { code: "proteger_proches", libelle: "Protéger mes proches" }
+      - { code: "preparer_retraite", libelle: "Préparer ma retraite" }
+      - { code: "generer_revenus", libelle: "Générer des revenus complémentaires" }
+      - { code: "organiser_succession", libelle: "Organiser ma succession" }
+      - { code: "autre", libelle: "Autre" }
+
+  - code: q8
+    enonce: "En une phrase, qu'est-ce qui vous préoccupe le plus dans votre situation actuelle ?"
+    type: texte_libre
+    obligatoire: false
+    max_chars: 500
+
+  - code: q9
+    enonce: "Êtes-vous accompagné(e) par un conseiller financier aujourd'hui ?"
+    type: choix_unique
+    obligatoire: true
+    options:
+      - { code: "oui_longtemps", libelle: "Oui, depuis longtemps" }
+      - { code: "oui_recemment", libelle: "Oui, récemment" }
+      - { code: "non_jamais", libelle: "Non, jamais" }
+
+  - code: q10
+    enonce: "À quel horizon souhaitez-vous prendre une décision ?"
+    type: choix_unique
+    obligatoire: true
+    options:
+      - { code: "prochaines_semaines", libelle: "Dans les prochaines semaines" }
+      - { code: "3_mois", libelle: "Dans les 3 mois" }
+      - { code: "6_mois", libelle: "Dans les 6 mois" }
+      - { code: "pas_de_presse", libelle: "Pas de presse particulière" }
+
+parametres_scoring:
+  critere_1:
+    # Patrimoine (Q5) — peut être "info manquante" si refus de répondre.
+    verifications:
+      - question_code: q5
+        valeurs_attendues: ["500k_1m", "1m_3m", "plus_3m"]
+    info_manquante:
+      question_code: q5
+      valeur: "prefere_pas_repondre"
+  critere_2:
+    # Déclencheur réel (Q3) ET horizon court (Q4).
+    verifications:
+      - question_code: q3
+        valeurs_attendues: ["cession_entreprise", "succession", "retraite_proche", "divorce", "vente_immo"]
+      - question_code: q4
+        valeurs_attendues: ["deja_arrive", "moins_6_mois"]
+  critere_3:
+    # Horizon décision imminent (Q10).
+    verifications:
+      - question_code: q10
+        valeurs_attendues: ["prochaines_semaines", "3_mois"]
+
+template_rapport:
+  format_diagnostic: "Diagnostic en 2-3 phrases, ton bienveillant et professionnel, vouvoiement systématique."
+  nb_axes_attention: 3
+  invitation: "Pour transformer ces premières pistes en une feuille de route concrète, un échange direct avec le cabinet est l'étape la plus efficace."
+
+template_brief:
+  nb_angles_entree: 2

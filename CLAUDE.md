@@ -1,0 +1,109 @@
+# patrimo-lead-capture
+
+Mini-produit B2B livré clé-en-main à un cabinet CGP : landing brandée → parcours qualification 10 questions → rapport visiteur LLM → notification cabinet avec brief commercial + CTA Calendly. 3ᵉ build PATRIMO.
+
+## Thèse d'architecture
+
+**Moteur 100 % générique + métier 100 % en YAML tenant.** Le moteur (`lead_capture_engine/`) ne contient aucun terme métier (pas de « patrimoine », pas de « CGP », pas de « AMF » hors du module `disclaimers.py`). Pour revendre le produit à un autre vertical (notaire, expert-comptable…), on n'écrit qu'un nouveau `tenants/<slug>.yaml`.
+
+Continuité directe du Cycle 1 (Diagnostic IA, `~/Projets-CGP/patrimo-diagnostic-ia/`). Différences principales : scoring par 3 critères-règles (pas additif par axe), Q multi-choix et texte libre supportées, persistance SQLite, email transactionnel Resend, garde-fous AMF + RGPD gravés.
+
+## Layout
+
+```
+lead_capture_engine/        # moteur générique (frozen dataclasses, fonctions pures)
+  models.py                 # types de données
+  config_tenant.py          # chargement + validation YAML
+  questionnaire.py          # accès questions + validation réponses + visiteur (email, RGPD, Q8 ≤500)
+  scoring.py                # 3 critères déterministes → NiveauLead {chaud, tiede, froid}
+  disclaimers.py            # DISCLAIMER_AMF + VOCABULAIRE_INTERDIT + détection prudentielle
+  __init__.py               # façade pure
+  # à venir :
+  # config.py               (commit 2 — env vars)
+  # prompts.py              (commit 2)
+  # generator.py            (commit 2)
+  # persistence.py          (commit 3 — SQLite)
+  # notification.py         (commit 3 — Resend)
+  # replay_failed.py        (commit 3 — CLI replay)
+  # smoke_test.py           (commit 3 — CLI ajustement #3)
+tenants/
+  cabinet-cgp.yaml          # 10 questions exactes (journal C3), branding + scoring + templates
+data/
+  .gitkeep                  # leads.db généré au runtime (git-ignored)
+tests/                      # pytest, 100 % offline en commit 1
+  conftest.py               # fixtures chemin_cabinet_cgp + config_cabinet_cgp
+  fixtures/                 # (à venir commit 3) smoke_profils.yaml
+app.py                      # (à venir commit 4) Streamlit
+.streamlit/config.toml      # (à venir commit 4) palette PATRIMO V3
+conftest.py                 # ancrage rootdir pytest
+```
+
+## Règles dures (gravées en dur, non désactivables via YAML)
+
+- **AMF-1** : `DISCLAIMER_AMF` (`disclaimers.py`) en pied du rapport visiteur ET dans l'email cabinet (concat dans `generator.py` au commit 2).
+- **AMF-2** : vocabulaire prudentiel imposé via system prompts (commit 2). Détection dans `valider_vocabulaire_prudentiel()`.
+- **AMF-3** : aucun produit financier nommé dans les sorties LLM (commit 2).
+- **AMF-4** : aucune question sur le profil investisseur risque/rendement dans le YAML — vérifié par `test_cabinet_cgp_yaml.py::test_garde_fou_amf4_aucune_question_profil_investisseur`.
+- **RGPD-1** : consentement explicite obligatoire dans `valider_reponses` (champ `Visiteur.consentement_rgpd_donne_le`).
+- **RGPD-2** : mention durée 12 mois dans l'UI (commit 4).
+- **SEC-1** : secrets via `os.environ` exclusivement (jamais `st.secrets`) — pattern `stack-dev-cycle1`.
+- **Q8-1** : texte libre ≤ 500 char gravé dans le moteur (`valider_reponses` lève si dépassement). Doublé par `max_chars=500` côté front (commit 4).
+- **SCORING-1** : Q5 (`prefere_pas_repondre`) plafonne le niveau à Tiède. `info manquante + 2 vrais → Tiède jamais Chaud`. Couvert par 3 tests dédiés dans `test_scoring.py` (ajustement #1 du plan v2).
+- **UX-1** : le niveau de scoring n'est **jamais** affiché au visiteur — usage interne (base SQLite + sujet email cabinet). À enforcer dans `app.py` (commit 4).
+- **HALLU-1** : sortie LLM ne doit jamais contenir un code de réponse absent de l'input — test anti-hallucination automatisé dans `test_generator.py` (commit 2).
+
+## Roadmap commits
+
+1. **Commit 1 (fait)** : moteur déterministe + tenant pilote + tests (76 tests verts, offline).
+2. **Commit 2** : couche LLM (`config.py`, `prompts.py`, `generator.py`) + tests prompts/generator (mock Anthropic) + test anti-hallucination.
+3. **Commit 3** : persistance SQLite, notification Resend, CLI `replay_failed` + `smoke_test` reproductible (fixture 5 profils).
+4. **Commit 4** : UI Streamlit + landing brandée — niveau INVISIBLE côté visiteur, mail sync dans spinner. Validation visuelle locale avant commit.
+5. **Commit 5** : YAML pilote enrichi (templates rédigés) + déploiement Streamlit Cloud + README acheteur.
+
+## Variables d'environnement
+
+- `ANTHROPIC_API_KEY` (requise commit 2+) — lue via `os.environ`, fallback `.env` via `python-dotenv`.
+- `ANTHROPIC_MODEL` (optionnelle, défaut `claude-sonnet-4-6`).
+- `RESEND_API_KEY` (requise commit 3+).
+- `CABINET_EMAIL_DEST` (optionnelle, override `branding.email_cabinet_dest` du YAML).
+
+## Commandes
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pytest -q
+# commit 4+ :
+streamlit run app.py
+# commit 3+ :
+python -m lead_capture_engine.smoke_test           # offline (scoring seul)
+python -m lead_capture_engine.smoke_test --with-llm --with-email  # bout en bout
+python -m lead_capture_engine.replay_failed        # rejoue les leads ECHEC
+```
+
+## API publique (commit 1)
+
+```python
+from lead_capture_engine import (
+    # config
+    charger_config, ConfigTenant, ConfigTenantInvalide,
+    BrandingTenant, Meta, Question, Option, ParametresScoring, RegleCritere,
+    Verification, TemplateRapport, TemplateBrief, TypeQuestion,
+    # questionnaire
+    lister_questions, get_question, valider_reponses, ReponsesInvalides,
+    Reponse, Visiteur,
+    # scoring
+    evaluer, NiveauLead, NIVEAU_CHAUD, NIVEAU_TIEDE, NIVEAU_FROID,
+    # disclaimers
+    DISCLAIMER_AMF, VOCABULAIRE_INTERDIT, valider_vocabulaire_prudentiel,
+    # persistance (commit 3)
+    StatutEnvoi,
+)
+```
+
+## Workflow de build (rappel session)
+
+- Validation diff par Corentin AVANT chaque `git commit`. Présenter `git status` + `git diff --cached`.
+- `rm -f .git/index.lock` juste avant `git commit` (pattern récurrent).
+- Commit 4 (UI) : STOP avant commit, demander à Corentin de lancer `streamlit run app.py` en local, attendre validation visuelle.
