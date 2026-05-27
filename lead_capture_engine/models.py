@@ -128,3 +128,35 @@ class NiveauLead:
 NIVEAU_CHAUD = NiveauLead(code="chaud", libelle="Chaud")
 NIVEAU_TIEDE = NiveauLead(code="tiede", libelle="Tiède")
 NIVEAU_FROID = NiveauLead(code="froid", libelle="Froid")
+
+
+@dataclass(frozen=True)
+class AxeAttention:
+    titre: str
+    explication: str
+
+
+@dataclass(frozen=True)
+class AngleEntree:
+    titre: str
+    pourquoi: str
+
+
+@dataclass(frozen=True)
+class Rapport:
+    """Rapport rendu au visiteur. Le niveau de scoring n'apparaît jamais ici (UX-1)."""
+
+    diagnostic: str
+    axes_attention: tuple[AxeAttention, ...]
+    invitation: str
+    disclaimer: str  # gravé = DISCLAIMER_AMF
+
+
+@dataclass(frozen=True)
+class Brief:
+    """Brief commercial envoyé au cabinet. Le niveau accompagne via le sujet du mail."""
+
+    resume_situation: str
+    angles_entree: tuple[AngleEntree, ...]
+    points_attention: tuple[str, ...]
+    disclaimer: str  # gravé = DISCLAIMER_AMF
