@@ -3,7 +3,7 @@
 > **3 à 5 prospects qualifiés par mois sans courir après.**
 > Mini-bilan patrimonial automatisé, brandé à vos couleurs, livré clé-en-main à votre cabinet.
 
-🔗 **Démo live** — [URL à venir]
+🔗 **Démo live** — [cabinet-cgp-lead-capture.streamlit.app](https://cabinet-cgp-lead-capture.streamlit.app/)
 
 ---
 
@@ -67,7 +67,7 @@ Stack ouverte, code public, hébergeable où vous voulez. Personnalisation par f
 **Stack**
 - Python 3.12 · Streamlit (UI) · Anthropic Claude (rapport et brief LLM) · Resend (email transactionnel) · SQLite (persistance leads)
 - Architecture multi-tenant : un fichier YAML par cabinet (`tenants/<cabinet>.yaml`) contient le branding, les 10 questions, les paramètres de scoring et les templates de rendu.
-- Repo public : `[URL GitHub à ajouter]`
+- Repo public : [github.com/C-IZAL/patrimo-lead-capture](https://github.com/C-IZAL/patrimo-lead-capture)
 
 **Personnaliser pour votre cabinet (≈ 15 minutes)**
 
@@ -80,7 +80,7 @@ Stack ouverte, code public, hébergeable où vous voulez. Personnalisation par f
 **Lancer en local**
 
 ```bash
-git clone [URL GitHub à ajouter]
+git clone https://github.com/C-IZAL/patrimo-lead-capture.git
 cd patrimo-lead-capture
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
