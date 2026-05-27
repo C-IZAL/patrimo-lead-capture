@@ -17,8 +17,8 @@ def test_branding_minimal(config_cabinet_cgp):
     assert b.nom_cabinet == "Cabinet CGP"
     assert b.baseline and b.accroche
     assert "@" in b.email_cabinet_dest
-    # calendly_url enrichi au commit 5 ; absent au commit 1.
-    assert b.calendly_url is None
+    # calendly_url renseigné au commit 5 (fallback mailto sinon).
+    assert b.calendly_url and b.calendly_url.startswith("https://")
 
 
 def test_dix_questions_codees_q1_a_q10(config_cabinet_cgp):

@@ -7,7 +7,9 @@ branding:
   baseline: "Mini-bilan patrimonial en 2 minutes"
   accroche: "Posons les bonnes questions pour clarifier votre situation patrimoniale."
   email_cabinet_dest: "dest@cabinet-cgp.fr"
-  # calendly_url : enrichi au commit 5 (fallback mailto sinon)
+  # URL Calendly de démo PATRIMO — à remplacer par celle du cabinet en production.
+  # Si absent ou laissé vide, l'app bascule en fallback mailto:.
+  calendly_url: "https://calendly.com/corentin-izal-pro/demo_patrimo_lead_capture"
 
 questions:
   - code: q1
@@ -139,9 +141,21 @@ parametres_scoring:
         valeurs_attendues: ["prochaines_semaines", "3_mois"]
 
 template_rapport:
-  format_diagnostic: "Diagnostic en 2-3 phrases, ton bienveillant et professionnel, vouvoiement systématique."
+  # Le format_diagnostic est repris dans le system prompt LLM pour guider la rédaction
+  # du paragraphe d'ouverture du rapport visiteur. Ton et vouvoiement gravés en dur.
+  format_diagnostic: >-
+    Diagnostic en 2 à 3 phrases factuelles, ton bienveillant et professionnel,
+    vouvoiement systématique. Reformulez la situation du visiteur en mettant en
+    valeur les éléments structurants déjà déclarés dans ses réponses (déclencheur
+    éventuel, horizon, composition). Ouvrez sur les points qui mériteront un échange
+    avec le cabinet — sans formuler de recommandation chiffrée ni nommer de produit.
   nb_axes_attention: 3
-  invitation: "Pour transformer ces premières pistes en une feuille de route concrète, un échange direct avec le cabinet est l'étape la plus efficace."
+  invitation: >-
+    Pour transformer ces premières pistes en une feuille de route concrète et
+    adaptée à votre situation, un échange de 30 minutes avec un conseiller est
+    l'étape la plus directe. Le rendez-vous est sans engagement.
 
 template_brief:
+  # Nombre d'angles d'entrée commerciaux suggérés par le LLM dans le brief cabinet.
+  # 2 = assez pour ouvrir la discussion, pas trop pour rester actionnable.
   nb_angles_entree: 2

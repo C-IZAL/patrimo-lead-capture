@@ -25,11 +25,8 @@ lead_capture_engine/        # moteur générique (frozen dataclasses, fonctions 
   replay_failed.py          # CLI : python -m lead_capture_engine.replay_failed
   smoke_test.py             # CLI : python -m lead_capture_engine.smoke_test [--with-llm] [--with-email]
   __init__.py               # façade pure
-  # notification.py         (commit 3 — Resend)
-  # replay_failed.py        (commit 3 — CLI replay)
-  # smoke_test.py           (commit 3 — CLI ajustement #3)
 tenants/
-  cabinet-cgp.yaml          # 10 questions exactes (journal C3), branding + scoring + templates
+  cabinet-cgp.yaml          # tenant pilote : branding + calendly_url + 10 questions + scoring + templates rédigés
 data/
   .gitkeep                  # leads.db généré au runtime (git-ignored)
 tests/                      # pytest, 100 % offline
@@ -38,6 +35,7 @@ tests/                      # pytest, 100 % offline
     smoke_profils.yaml      # 5 profils canoniques (ajustement #3) — rejoués à chaque pytest
 app.py                      # UI Streamlit (parcours visiteur, niveau invisible UX-1)
 .streamlit/config.toml      # palette PATRIMO V3
+README.md                   # marketing orienté dirigeant CGP — placeholders pour URL démo + captures
 conftest.py                 # ancrage rootdir pytest
 ```
 
@@ -60,8 +58,8 @@ conftest.py                 # ancrage rootdir pytest
 1. **Commit 1 (fait)** : moteur déterministe + tenant pilote + tests (76 tests verts, offline).
 2. **Commit 2 (fait)** : couche LLM — `config.py` (Anthropic + Resend), `prompts.py` (4 garde-fous AMF gravés en system prompts), `generator.py` (cascade JSON 3 niveaux + 2 retries + disclaimer gravé en champ + helper anti-hallucination). 125 tests verts.
 3. **Commit 3 (fait)** : persistance SQLite (`persistence.py`), notification Resend via httpx (`notification.py` — `envoyer_brief_cabinet` retourne `(bool, erreur)` sans lever au visiteur, mode dégradé robuste), CLI `replay_failed` + `smoke_test` (3 modes : offline / --with-llm / --with-email), fixture `tests/fixtures/smoke_profils.yaml` 5 profils rejoués à chaque pytest. 170 tests verts.
-4. **Commit 4 (fait)** : UI Streamlit (`app.py` + `.streamlit/config.toml` palette V3). Parcours brandé, 10 questions rendues selon type (radio/multiselect/text_area max 500), RGPD consent + 12 mois, spinner pipeline sync (scoring → rapport → brief → persistence → mail), affichage rapport SANS aucun niveau (UX-1), CTA Calendly avec fallback mailto. Mode dégradé : si brief LLM ou Resend échouent, le rapport est affiché normalement et le lead reste en SQLite pour replay.
-5. **Commit 5** : YAML pilote enrichi (templates rédigés) + déploiement Streamlit Cloud + README acheteur.
+4. **Commit 4 (fait)** : UI Streamlit (`app.py` + `.streamlit/config.toml` palette V3). Parcours brandé, 10 questions rendues selon type (radio/multiselect/text_area max 500), RGPD consent + 12 mois, spinner pipeline sync (scoring → rapport → brief → persistence → mail), affichage rapport SANS aucun niveau (UX-1), CTA Calendly avec fallback mailto. Mode dégradé : si brief LLM ou Resend échouent, le rapport est affiché normalement et le lead reste en SQLite pour replay. Design moderne sobre (Inter, max-width 760, séparateurs, focus V3). Validation cumulative front avec numérotation Question N et zéro jargon. 171 tests verts.
+5. **Commit 5 (fait)** : YAML pilote enrichi (templates rapport/brief rédigés, calendly_url Corentin par défaut éditable) + README.md acheteur (placeholders URL démo et captures à compléter après déploiement, conformité AMF méthodologie + RGPD sans disclaimer LLM verbatim) + CLAUDE.md final. Déploiement Streamlit Cloud et smoke end-to-end gérés hors commit par Corentin (push GitHub public + secrets root-level + URL stable). 171 tests verts.
 
 ## Variables d'environnement
 
@@ -75,17 +73,34 @@ conftest.py                 # ancrage rootdir pytest
 ## Commandes
 
 ```bash
+# Setup local
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q
-# commit 4+ :
-streamlit run app.py
-# commit 3+ :
-python -m lead_capture_engine.smoke_test           # offline (scoring seul)
+cp .env.example .env  # renseigner ANTHROPIC_API_KEY + RESEND_API_KEY
+
+# Tests
+pytest -q                                                          # 171 tests offline
+
+# Lancement UI
+streamlit run app.py                                               # http://localhost:8501
+
+# CLI smoke (3 modes — offline obligatoire, LLM/email optionnels)
+python -m lead_capture_engine.smoke_test                          # scoring seul (CI-friendly)
+python -m lead_capture_engine.smoke_test --with-llm               # + rapport + brief réels
 python -m lead_capture_engine.smoke_test --with-llm --with-email  # bout en bout
-python -m lead_capture_engine.replay_failed        # rejoue les leads ECHEC
+
+# CLI replay des leads ECHEC (mode dégradé Resend)
+python -m lead_capture_engine.replay_failed
 ```
+
+## Déploiement Streamlit Cloud
+
+1. Pousser le repo sur GitHub (public).
+2. Sur [share.streamlit.io](https://share.streamlit.io) : nouvelle app pointant sur `app.py`, branche `main`.
+3. Configurer les secrets root-level : `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `CABINET_EMAIL_DEST`.
+4. Optionnel : `TENANT_CONFIG` si déploiement pour un cabinet autre que pilote.
+5. URL stable type `<slug>.streamlit.app`.
 
 ## API publique (commits 1 + 2)
 
@@ -128,3 +143,10 @@ from lead_capture_engine.generator import (
 - Validation diff par Corentin AVANT chaque `git commit`. Présenter `git status` + `git diff --cached`.
 - `rm -f .git/index.lock` juste avant `git commit` (pattern récurrent).
 - Commit 4 (UI) : STOP avant commit, demander à Corentin de lancer `streamlit run app.py` en local, attendre validation visuelle.
+
+## Limites V1 connues (à traiter post-MVP si besoin)
+
+- `st.multiselect` affiche "Select all" en anglais — pas d'option API native Streamlit 1.57 pour l'i18n des libellés BaseWeb internes. Hack CSS possible mais fragile.
+- Mode dégradé Resend non testé end-to-end côté UI (checkpoint L de la validation commit 4 reporté).
+- `app.py` à 383 lignes (CSS bloc + helpers). Si dépasse 500, dégrouper en `app/__main__.py` + `app/ui_validation.py` + `app/ui_css.py`.
+- Pas de tests UI automatisés (cohérent avec C1/C2, pattern `ui-validation-before-commit`).
